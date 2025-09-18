@@ -40,13 +40,12 @@ int *generateCoprimeArray(int n, int *size) {
     return coprimeArray;
 }
 
-int inverseMultiplicative(int a, int n) {
-    for (int i = 1; i < n; i++) {
-        if ((long long)a * i % n == 1) { 
-            return i;
+int inverseMultiplicative(int a, int *coprimeArray, int n){
+    for(int i = 0; i < n; i++){
+        if((a * coprimeArray[i]) % n == 1){
+            return coprimeArray[i];
         }
     }
-    return -1; 
 }
 
 int main() {
@@ -71,13 +70,11 @@ int main() {
     }
     printf("\n");
 
-    // --- Generación de la clave (a, b) ---
     
-    // 1. Elección de 'a' aleatoriamente
     int randomIndexA = rand() % coprimeCount;
     int a = coprimeArray[randomIndexA];
     
-    // 2. Elección de 'b' aleatoriamente
+    
     int b = rand() % n;
 
     printf("\nClave aleatoria generada para el cifrado afín:\n");
