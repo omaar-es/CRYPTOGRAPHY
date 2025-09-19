@@ -142,7 +142,7 @@ int main() {
         messageCiphered[i] = intToLetter(cipheredMessage[i]);
         printf("%d ", cipheredMessage[i]);
     }
-    messageCiphered[length] = '\0'; // Null-terminate the string
+    messageCiphered[length] = '\0'; 
     printf("\nMensaje cifrado: %s\n", messageCiphered);
     
     int a_inv = inverseMultiplicative(a, coprimeArray, n);
