@@ -3,6 +3,7 @@
 #include <time.h> 
 #include <string.h>
 
+
 int mapLetterToInt(char letter){
     //convert the letter tu upercase
     int ascii;
@@ -97,69 +98,121 @@ int inverseMultiplicative(int a, int *coprimeArray, int n){
 }
 
 int main() {
-    int n;
-    printf("Ingrese el tamano del alfabeto (n >= 2): ");
-    scanf("%d", &n);
+    FILE *archivo;
+    int n, a, b, option;
+    char message[256];
+    int *coprimeArray = NULL;
+    int coprimeCount = 0;
 
-    // Inicializar el generador de números aleatorios
     srand(time(NULL));
 
-    // Generar la lista de números coprimos (Z_n*)
-    int coprimeCount = 0;
-    int *coprimeArray = generateCoprimeArray(n, &coprimeCount);
+    printf("Ingrese el tamano del alfabeto (n >= 2): ");
+    scanf("%d", &n);
+    
+    // Generar la lista de coprimos una vez
+    coprimeArray = generateCoprimeArray(n, &coprimeCount);
     if (coprimeArray == NULL || coprimeCount == 0) {
         printf("Error: No se pudo generar la lista de coprimos o no se encontraron\n");
         return 1;
     }
-
+    
+    //generar la lista de coprimos en un txt
+    archivo = fopen("coprimos.txt", "w");
+    if (archivo == NULL) {
+        printf("Error al abrir el archivo.\n");
+        return 1;
+    }
     printf("Numeros coprimos con %d (Z_n*) son:\n", n);
+
     for (int i = 0; i < coprimeCount; i++) {
         printf("%d ", coprimeArray[i]);
+        fprintf(archivo, "%d --- a-1= %d\n", coprimeArray[i], inverseMultiplicative(coprimeArray[i], coprimeArray, n));
     }
-    printf("\n");
-
-    
-    int randomIndexA = rand() % coprimeCount;
-    int a = coprimeArray[randomIndexA];
-    
-    
-    int b = rand() % n;
-
-    printf("\nClave aleatoria generada para el cifrado afín:\n");
-    printf("a = %d \n", a);
-    printf("b = %d \n", b);
-
-    printf("\nIngrese un mensaje a cifrar (caracteres ASCII del 32 al 126): ");
-    char message[256];
-    scanf(" %[^\n]s", message);
-    int *mappedMessage = mapMessage(message);
-
-    int length = strlen(message);
-    int *cipheredMessage = affineCipherMessage(mappedMessage, a, b, length, n);
-
-    char messageCiphered[256];
-    for (int i = 0; i < length; i++) {
-        messageCiphered[i] = intToLetter(cipheredMessage[i]);
-        printf("%d ", cipheredMessage[i]);
-    }
-    messageCiphered[length] = '\0'; // Null-terminate the string
-    printf("\nMensaje cifrado: %s\n", messageCiphered);
-    
-    int a_inv = inverseMultiplicative(a, coprimeArray, n);
-    int *decipheredMessage = desipherMessage(cipheredMessage, a_inv, b, length, n);
-
-    char messageDesiphered[256];
-    for (int i = 0; i < length; i++) {
-        messageDesiphered[i] = intToLetter(decipheredMessage[i]);
-    }
-    messageDesiphered[length] = '\0'; // Null-terminate the string
-    printf("\nMensaje descifrado: %s\n", messageDesiphered);
 
 
-    free(decipheredMessage);
-    free(mappedMessage);
+    do {
+        printf("\n--- MENU DE OPCIONES ---\n");
+        printf("1. Cifrar un mensaje\n");
+        printf("2. Descifrar un mensaje\n");
+        printf("3. Salir\n");
+        printf("Seleccione una opcion: ");
+        scanf("%d", &option);
+        getchar(); // Limpiar el buffer del teclado
+
+        switch (option) {
+            case 1: { // Cifrar
+                int randomIndexA = rand() % coprimeCount;
+                int a = coprimeArray[randomIndexA];
+                int b = rand() % n;
+
+                printf("Llave generada de forma aleatoria K(%d, %d) \n", a, b);
+
+                printf("\nIngrese un mensaje a cifrar: ");
+                scanf(" %[^\n]s", message);
+                int length = strlen(message);
+                int *mappedMessage = mapMessage(message);
+                if (mappedMessage == NULL) break;
+                
+                int *cipheredMessage = affineCipherMessage(mappedMessage, a, b, length, n);
+                if (cipheredMessage == NULL) break;
+
+                char messageCiphered[256];
+                for (int i = 0; i < length; i++) {
+                    if (mappedMessage[i] != -1) {
+                        messageCiphered[i] = intToLetter(cipheredMessage[i]);
+                    } else {
+                        messageCiphered[i] = message[i]; // Mantener caracteres no-letras
+                    }
+                }
+                messageCiphered[length] = '\0';
+                printf("Mensaje cifrado: %s\n", messageCiphered);
+
+                free(mappedMessage);
+                free(cipheredMessage);
+                break;
+            }
+            case 2: { // Descifrar
+                printf("\nIngrese un mensaje a descifrar: ");
+                scanf(" %[^\n]s", message);
+                printf("inserta la a: ");
+                scanf("%d", &a);
+                printf("inserta la b: ");
+                scanf("%d", &b);
+
+                int length = strlen(message);
+                int *mappedCipheredMessage = mapMessage(message);
+                if (mappedCipheredMessage == NULL) break;
+
+                int a_inv = inverseMultiplicative(a, coprimeArray, n);
+                int *decipheredMessage = desipherMessage(mappedCipheredMessage, a_inv, b, length, n);
+                if (decipheredMessage == NULL) {
+                    printf("Error: No se pudo descifrar. Verifique la clave.\n");
+                    free(mappedCipheredMessage);
+                    break;
+                }
+
+                char messageDeciphered[256];
+                for (int i = 0; i < length; i++) {
+                    messageDeciphered[i] = intToLetter(decipheredMessage[i]);
+                }
+                messageDeciphered[length] = '\0';
+                printf("Mensaje descifrado: %s\n", messageDeciphered);
+
+                free(mappedCipheredMessage);
+                free(decipheredMessage);
+                break;
+            }
+            case 3: { // Salir
+                printf("Saliendo del programa. ¡Hasta luego!\n");
+                break;
+            }
+            default:
+                printf("Opcion no valida. Por favor, intente de nuevo.\n");
+        }
+    } while (option != 4);
+
     free(coprimeArray);
-    coprimeArray = NULL;
 
+    fclose(archivo);
     return 0;
 }
